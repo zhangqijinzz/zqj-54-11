@@ -21,7 +21,18 @@ interface AppState {
   getWeeklyTrend: () => WeeklyTrend
 }
 
-const getToday = () => new Date().toISOString().split('T')[0]
+const formatLocalDate = (date: Date): string => {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+const getToday = () => formatLocalDate(new Date())
+
+const getDateFromISO = (isoString: string): string => {
+  return formatLocalDate(new Date(isoString))
+}
 
 export const useStore = create<AppState>()(
   persist(
@@ -97,14 +108,14 @@ export const useStore = create<AppState>()(
           }
         })
 
-        const uniqueDays = new Set(records.map((r) => r.completedAt.split('T')[0]))
+        const uniqueDays = new Set(records.map((r) => getDateFromISO(r.completedAt)))
         const sortedDays = Array.from(uniqueDays).sort().reverse()
         let streakDays = 0
         const today = getToday()
         let checkDate = new Date(today)
 
         for (let i = 0; i < 365; i++) {
-          const dateStr = checkDate.toISOString().split('T')[0]
+          const dateStr = formatLocalDate(checkDate)
           if (uniqueDays.has(dateStr)) {
             streakDays++
             checkDate.setDate(checkDate.getDate() - 1)
@@ -122,7 +133,7 @@ export const useStore = create<AppState>()(
       getTodayPracticeCount: () => {
         const state = get()
         const today = getToday()
-        return state.practiceRecords.filter((r) => r.completedAt.startsWith(today)).length
+        return state.practiceRecords.filter((r) => getDateFromISO(r.completedAt) === today).length
       },
 
       getWeeklyTrend: () => {
@@ -136,8 +147,8 @@ export const useStore = create<AppState>()(
         for (let i = 6; i >= 0; i--) {
           const d = new Date(today)
           d.setDate(d.getDate() - i)
-          const dateStr = d.toISOString().split('T')[0]
-          const dayRecords = state.practiceRecords.filter((r) => r.completedAt.startsWith(dateStr))
+          const dateStr = formatLocalDate(d)
+          const dayRecords = state.practiceRecords.filter((r) => getDateFromISO(r.completedAt) === dateStr)
           const stuck = dayRecords.filter((r) => r.stuckCount > 0).length
           const noStuck = dayRecords.length - stuck
           daily.push({
