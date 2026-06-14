@@ -31,6 +31,21 @@ export interface WeakPoint {
   isMastered: boolean
 }
 
+export interface DailyTrend {
+  date: string
+  label: string
+  total: number
+  stuck: number
+  noStuck: number
+}
+
+export interface WeeklyTrend {
+  daily: DailyTrend[]
+  totalPractices: number
+  avgDaily: number
+  stuckRate: number
+}
+
 export interface PracticeStats {
   totalPractices: number
   categoryStats: Record<string, { count: number; stuckRate: number }>

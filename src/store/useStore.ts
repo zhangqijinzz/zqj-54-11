@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { PracticeRecord, WeakPoint, TimeLimit } from '@/data/types'
+import { PracticeRecord, WeakPoint, TimeLimit, WeeklyTrend, DailyTrend } from '@/data/types'
 import { questions } from '@/data/questions'
 
 interface AppState {
@@ -18,6 +18,7 @@ interface AppState {
     streakDays: number
   }
   getTodayPracticeCount: () => number
+  getWeeklyTrend: () => WeeklyTrend
 }
 
 const getToday = () => new Date().toISOString().split('T')[0]
@@ -122,6 +123,38 @@ export const useStore = create<AppState>()(
         const state = get()
         const today = getToday()
         return state.practiceRecords.filter((r) => r.completedAt.startsWith(today)).length
+      },
+
+      getWeeklyTrend: () => {
+        const state = get()
+        const today = new Date()
+        today.setHours(0, 0, 0, 0)
+
+        const daily: DailyTrend[] = []
+        const weekDays = ['日', '一', '二', '三', '四', '五', '六']
+
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(today)
+          d.setDate(d.getDate() - i)
+          const dateStr = d.toISOString().split('T')[0]
+          const dayRecords = state.practiceRecords.filter((r) => r.completedAt.startsWith(dateStr))
+          const stuck = dayRecords.filter((r) => r.stuckCount > 0).length
+          const noStuck = dayRecords.length - stuck
+          daily.push({
+            date: dateStr,
+            label: i === 0 ? '今天' : weekDays[d.getDay()],
+            total: dayRecords.length,
+            stuck,
+            noStuck,
+          })
+        }
+
+        const totalPractices = daily.reduce((sum, d) => sum + d.total, 0)
+        const totalStuck = daily.reduce((sum, d) => sum + d.stuck, 0)
+        const avgDaily = totalPractices / 7
+        const stuckRate = totalPractices > 0 ? Math.round((totalStuck / totalPractices) * 100) : 0
+
+        return { daily, totalPractices, avgDaily, stuckRate }
       },
     }),
     {

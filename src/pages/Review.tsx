@@ -1,17 +1,18 @@
 import { useState, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Target, Flame, Trophy, Clock, ArrowRight, CheckCircle2, XCircle, Play, Zap, BarChart3 } from 'lucide-react'
+import { Target, Flame, Trophy, Clock, ArrowRight, CheckCircle2, XCircle, Play, Zap, BarChart3, TrendingUp } from 'lucide-react'
 import { useStore } from '@/store/useStore'
 import { questions } from '@/data/questions'
 import { CATEGORY_CONFIG } from '@/data/types'
 import { useNavigate } from 'react-router-dom'
 
 export default function Review() {
-  const { getWeakPointsList, getStats, practiceRecords, markMastered, getTodayPracticeCount } = useStore()
+  const { getWeakPointsList, getStats, practiceRecords, markMastered, getTodayPracticeCount, getWeeklyTrend } = useStore()
   const navigate = useNavigate()
   const weakPoints = getWeakPointsList()
   const stats = getStats()
   const todayCount = getTodayPracticeCount()
+  const weeklyTrend = getWeeklyTrend()
   const [activeTab, setActiveTab] = useState<'weak' | 'stats'>('weak')
   const [intensiveMode, setIntensiveMode] = useState(false)
   const [intensiveIndex, setIntensiveIndex] = useState(0)
@@ -135,6 +136,94 @@ export default function Review() {
             </div>
           </div>
         )}
+
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="bg-[#1a1a2e] rounded-2xl border border-white/5 p-5"
+        >
+          <div className="flex items-center gap-2 mb-5">
+            <div className="w-8 h-8 rounded-lg bg-[#6366f1]/15 flex items-center justify-center">
+              <TrendingUp className="w-4 h-4 text-[#6366f1]" />
+            </div>
+            <div>
+              <p className="text-white/80 text-sm font-medium">最近7天练习趋势</p>
+              <p className="text-white/30 text-xs">柱子越高表示练习越多，橙色为卡壳部分</p>
+            </div>
+          </div>
+
+          <div className="flex items-end justify-between gap-2 h-40 mb-3">
+            {(() => {
+              const maxCount = Math.max(...weeklyTrend.daily.map((d) => d.total), 1)
+              return weeklyTrend.daily.map((day) => {
+                const totalHeight = (day.total / maxCount) * 100
+                const stuckHeight = day.total > 0 ? (day.stuck / day.total) * totalHeight : 0
+                const noStuckHeight = totalHeight - stuckHeight
+                return (
+                  <div key={day.date} className="flex-1 flex flex-col items-center justify-end h-full">
+                    {day.total === 0 ? (
+                      <div className="flex flex-col items-center justify-end h-full pb-1">
+                        <span className="text-white/20 text-[10px] mb-1">未练习</span>
+                        <div className="w-full max-w-[32px] h-1 bg-white/10 rounded-t" />
+                      </div>
+                    ) : (
+                      <div className="w-full flex flex-col items-center justify-end h-full">
+                        <div className="w-full max-w-[32px] flex flex-col justify-end rounded-t overflow-hidden" style={{ height: `${totalHeight}%`, minHeight: '4px' }}>
+                          {stuckHeight > 0 && (
+                            <div
+                              className="w-full bg-[#ff6b35]"
+                              style={{ height: `${(stuckHeight / totalHeight) * 100}%` }}
+                              title={`有卡壳 ${day.stuck} 次`}
+                            />
+                          )}
+                          {noStuckHeight > 0 && (
+                            <div
+                              className="w-full bg-[#00e676]"
+                              style={{ height: `${(noStuckHeight / totalHeight) * 100}%` }}
+                              title={`无卡壳 ${day.noStuck} 次`}
+                            />
+                          )}
+                        </div>
+                        <span className="text-white/50 text-[10px] mt-1">{day.total}次</span>
+                      </div>
+                    )}
+                    <span className={`text-xs mt-1 ${day.label === '今天' ? 'text-[#ff6b35] font-bold' : 'text-white/40'}`}>{day.label}</span>
+                  </div>
+                )
+              })
+            })()}
+          </div>
+
+          <div className="flex items-center justify-center gap-4 mb-4">
+            <div className="flex items-center gap-1.5">
+              <div className="w-3 h-3 rounded-sm bg-[#00e676]" />
+              <span className="text-white/40 text-xs">无卡壳</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-3 h-3 rounded-sm bg-[#ff6b35]" />
+              <span className="text-white/40 text-xs">有卡壳</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/5">
+            <div className="text-center">
+              <p className="text-white/40 text-xs mb-1">本周总练习</p>
+              <p className="text-white text-xl font-bold">{weeklyTrend.totalPractices}</p>
+              <p className="text-white/20 text-[10px]">次</p>
+            </div>
+            <div className="text-center">
+              <p className="text-white/40 text-xs mb-1">日均练习</p>
+              <p className="text-white text-xl font-bold">{weeklyTrend.avgDaily.toFixed(1)}</p>
+              <p className="text-white/20 text-[10px]">次/天</p>
+            </div>
+            <div className="text-center">
+              <p className="text-white/40 text-xs mb-1">本周卡壳率</p>
+              <p className="text-[#ff6b35] text-xl font-bold">{weeklyTrend.stuckRate}%</p>
+              <p className="text-white/20 text-[10px]">有卡壳/总练习</p>
+            </div>
+          </div>
+        </motion.div>
 
         <div className="flex gap-2">
           <button
